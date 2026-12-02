@@ -1,1 +1,3 @@
-Error: line 15: Undefined variable 't'
+tests/cases/err_declare_after_block.shm:15:5: error: Undefined variable 't'
+      ? t
+        ^

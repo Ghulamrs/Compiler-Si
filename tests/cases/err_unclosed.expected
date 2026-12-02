@@ -1,1 +1,3 @@
-Error: line 2: Unclosed string - add '"'
+tests/cases/err_unclosed.shm:2:5: error: Unclosed string - add '"'
+      ? "open
+        ^

@@ -1,1 +1,3 @@
-Error: line 3: Declare the array 'b' first
+tests/cases/err_array_by_assign.shm:3:3: error: Declare the array 'b' first
+      b : a
+      ^

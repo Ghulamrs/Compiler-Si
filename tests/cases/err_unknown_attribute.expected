@@ -1,1 +1,3 @@
-Error: line 4: No '.size' - use .row, .col or .dim(n)
+tests/cases/err_unknown_attribute.shm:4:1: error: No '.size' - use .row, .col or .dim(n)
+    }
+    ^

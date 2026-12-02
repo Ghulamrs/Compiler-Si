@@ -1,1 +1,3 @@
-Error: line 2: '!' is not a command - use '??' or '!='
+tests/cases/err_bang.shm:2:5: error: '!' is not a command - use '??' or '!='
+      ? !x
+        ^

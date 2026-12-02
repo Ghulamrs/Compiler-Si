@@ -1,1 +1,3 @@
-Error: line 16: Variable 't' already defined
+tests/cases/err_declare_sibling.shm:16:9: error: Variable 't' already defined
+        int t : 2
+            ^

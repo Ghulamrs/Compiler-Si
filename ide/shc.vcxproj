@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup Label="ProjectConfigurations">
     <ProjectConfiguration Include="Debug|x64"><Configuration>Debug</Configuration><Platform>x64</Platform></ProjectConfiguration>
@@ -44,50 +44,6 @@
       <MultiProcessorCompilation>true</MultiProcessorCompilation>
     </ClCompile>
     <Link><SubSystem>Console</SubSystem></Link>
-    <PostBuildEvent>
-      <Message>building the Shalimar runtime beside shalimar.exe</Message>
-      <Command>if not exist "$(OutDir)lib" mkdir "$(OutDir)lib"
-if not exist "$(IntDir)rt" mkdir "$(IntDir)rt"
-if not exist "$(IntDir)rtd" mkdir "$(IntDir)rtd"
-cl /nologo /std:c++14 /W4 /WX /EHsc /permissive- /O2 /D_CRT_SECURE_NO_WARNINGS /Fo"$(IntDir)rt\\" /c "$(ProjectDir)..\runtime\Shortest.cpp" "$(ProjectDir)..\runtime\Failure.cpp" "$(ProjectDir)..\runtime\Numbers.cpp" "$(ProjectDir)..\runtime\Array.cpp" "$(ProjectDir)..\runtime\Console.cpp" "$(ProjectDir)..\runtime\Runtime.cpp"
-if errorlevel 1 exit /b 1
-lib /nologo /out:"$(OutDir)lib\shmrt-x86_64-windows.lib" "$(IntDir)rt\Shortest.obj" "$(IntDir)rt\Failure.obj" "$(IntDir)rt\Numbers.obj" "$(IntDir)rt\Array.obj" "$(IntDir)rt\Console.obj" "$(IntDir)rt\Runtime.obj"
-if errorlevel 1 exit /b 1
-cl /nologo /std:c++14 /W4 /WX /EHsc /permissive- /O2 /D_CRT_SECURE_NO_WARNINGS /DSHM_DEBUG=1 /Fo"$(IntDir)rtd\\" /c "$(ProjectDir)..\runtime\Shortest.cpp" "$(ProjectDir)..\runtime\Failure.cpp" "$(ProjectDir)..\runtime\Numbers.cpp" "$(ProjectDir)..\runtime\Array.cpp" "$(ProjectDir)..\runtime\Console.cpp" "$(ProjectDir)..\runtime\Runtime.cpp" "$(ProjectDir)..\runtime\Debug.cpp"
-if errorlevel 1 exit /b 1
-lib /nologo /out:"$(OutDir)lib\shmrt-x86_64-windows-debug.lib" "$(IntDir)rtd\Shortest.obj" "$(IntDir)rtd\Failure.obj" "$(IntDir)rtd\Numbers.obj" "$(IntDir)rtd\Array.obj" "$(IntDir)rtd\Console.obj" "$(IntDir)rtd\Runtime.obj" "$(IntDir)rtd\Debug.obj"
-if errorlevel 1 exit /b 1
-if not exist "$(OutDir)cpp11.exe" echo shc.vcxproj: no cpp11.exe in $(OutDir) - the C6000 runtime is its output
-if not exist "$(OutDir)cpp11.exe" exit /b 1
-if not exist "$(OutDir)lib\shmrt-tms6747" mkdir "$(OutDir)lib\shmrt-tms6747"
-if not exist "$(OutDir)lib\shmrt-tms6747-debug" mkdir "$(OutDir)lib\shmrt-tms6747-debug"
-"$(OutDir)cpp11.exe" -S -arch tms6747 -nologo -O2 "$(ProjectDir)..\runtime\Shortest.cpp" -o "$(OutDir)lib\shmrt-tms6747\Shortest.s"
-if errorlevel 1 exit /b 1
-"$(OutDir)cpp11.exe" -S -arch tms6747 -nologo -O2 "$(ProjectDir)..\runtime\Failure.cpp" -o "$(OutDir)lib\shmrt-tms6747\Failure.s"
-if errorlevel 1 exit /b 1
-"$(OutDir)cpp11.exe" -S -arch tms6747 -nologo -O2 "$(ProjectDir)..\runtime\Numbers.cpp" -o "$(OutDir)lib\shmrt-tms6747\Numbers.s"
-if errorlevel 1 exit /b 1
-"$(OutDir)cpp11.exe" -S -arch tms6747 -nologo -O2 "$(ProjectDir)..\runtime\Array.cpp" -o "$(OutDir)lib\shmrt-tms6747\Array.s"
-if errorlevel 1 exit /b 1
-"$(OutDir)cpp11.exe" -S -arch tms6747 -nologo -O2 "$(ProjectDir)..\runtime\Console.cpp" -o "$(OutDir)lib\shmrt-tms6747\Console.s"
-if errorlevel 1 exit /b 1
-"$(OutDir)cpp11.exe" -S -arch tms6747 -nologo -O2 "$(ProjectDir)..\runtime\Runtime.cpp" -o "$(OutDir)lib\shmrt-tms6747\Runtime.s"
-if errorlevel 1 exit /b 1
-"$(OutDir)cpp11.exe" -S -arch tms6747 -nologo -O0 -DSHM_DEBUG=1 "$(ProjectDir)..\runtime\Shortest.cpp" -o "$(OutDir)lib\shmrt-tms6747-debug\Shortest.s"
-if errorlevel 1 exit /b 1
-"$(OutDir)cpp11.exe" -S -arch tms6747 -nologo -O0 -DSHM_DEBUG=1 "$(ProjectDir)..\runtime\Failure.cpp" -o "$(OutDir)lib\shmrt-tms6747-debug\Failure.s"
-if errorlevel 1 exit /b 1
-"$(OutDir)cpp11.exe" -S -arch tms6747 -nologo -O0 -DSHM_DEBUG=1 "$(ProjectDir)..\runtime\Numbers.cpp" -o "$(OutDir)lib\shmrt-tms6747-debug\Numbers.s"
-if errorlevel 1 exit /b 1
-"$(OutDir)cpp11.exe" -S -arch tms6747 -nologo -O0 -DSHM_DEBUG=1 "$(ProjectDir)..\runtime\Array.cpp" -o "$(OutDir)lib\shmrt-tms6747-debug\Array.s"
-if errorlevel 1 exit /b 1
-"$(OutDir)cpp11.exe" -S -arch tms6747 -nologo -O0 -DSHM_DEBUG=1 "$(ProjectDir)..\runtime\Console.cpp" -o "$(OutDir)lib\shmrt-tms6747-debug\Console.s"
-if errorlevel 1 exit /b 1
-"$(OutDir)cpp11.exe" -S -arch tms6747 -nologo -O0 -DSHM_DEBUG=1 "$(ProjectDir)..\runtime\Runtime.cpp" -o "$(OutDir)lib\shmrt-tms6747-debug\Runtime.s"
-if errorlevel 1 exit /b 1
-"$(OutDir)cpp11.exe" -S -arch tms6747 -nologo -O0 -DSHM_DEBUG=1 "$(ProjectDir)..\runtime\Debug.cpp" -o "$(OutDir)lib\shmrt-tms6747-debug\Debug.s"
-if errorlevel 1 exit /b 1</Command>
-    </PostBuildEvent>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)'=='Release'">
     <ClCompile>
@@ -116,7 +72,6 @@ if errorlevel 1 exit /b 1</Command>
     <ClCompile Include="..\src\Check.cpp" />
     <ClCompile Include="..\src\Resolve.cpp" />
     <ClCompile Include="..\src\Builtin.cpp" />
-    <ClCompile Include="..\runtime\Shortest.cpp" />
     <ClCompile Include="..\src\CodeGen.cpp" />
     <ClCompile Include="..\src\Target.cpp" />
     <ClCompile Include="..\src\backend\Emitter.cpp" />
@@ -135,6 +90,7 @@ if errorlevel 1 exit /b 1</Command>
   <ItemGroup>
     <ClInclude Include="..\src\Ast.h" />
     <ClInclude Include="..\src\Builtin.h" />
+    <None Include="..\src\Library.inc" />
     <ClInclude Include="..\src\Check.h" />
     <ClInclude Include="..\src\CodeGen.h" />
     <ClInclude Include="..\src\Diag.h" />
@@ -159,10 +115,69 @@ if errorlevel 1 exit /b 1</Command>
     <ClInclude Include="..\src\backend\X86_64Coff.h" />
     <ClInclude Include="..\src\backend\X86_64Linux.h" />
     <ClInclude Include="..\src\backend\X86_64Windows.h" />
+    <ClInclude Include="..\runtime\Borrow.h" />
     <ClInclude Include="..\runtime\Debug.h" />
     <ClInclude Include="..\runtime\Internal.h" />
-    <ClInclude Include="..\runtime\Shortest.h" />
     <ClInclude Include="..\runtime\shmrt.h" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+  <!-- The Shalimar runtime beside shalimar.exe, as the post-build event built it, as MSBuild steps (nothing through
+       cmd.exe; ..\..\..\msbuild\Toolchain.targets): the Windows libraries over Microsoft's CRT with Visual Studio's cl
+       and lib (lib\x86_64-windows\msvc\shmrt[d].lib), and the C6747 runtime as assembly with the solution's own cpp11
+       (built first; lib\tms6747\shmrt and shmrt-debug), which rts6x packs into shmrt6x[d].lib. The layout is
+       docs\Runtime_Design.md 5.3's; grt's project builds the Windows libraries over GRIDE's runtime. -->
+  <Import Project="..\..\..\msbuild\Toolchain.targets" />
+  <PropertyGroup>
+    <!-- Visual Studio's own up-to-date check knows shalimar.exe's inputs only, so it would skip the project - and
+         the runtimes with it - once shalimar.exe is built; the target's Inputs/Outputs decide instead -->
+    <DisableFastUpToDateCheck>true</DisableFastUpToDateCheck>
+    <ShmRuntimeDir>$(ProjectDir)..\runtime\</ShmRuntimeDir>
+    <ShmCl>/nologo /std:c++14 /W4 /WX /EHsc /permissive- /D_CRT_SECURE_NO_WARNINGS</ShmCl>
+    <ShmCpp11>$(OutDir)cpp11.exe</ShmCpp11>
+    <ShmWinDir>$(OutDir)lib\x86_64-windows\msvc\</ShmWinDir>
+    <!-- RTS6x's shortest formatting (docs\Runtime_Design.md 14.4), which the build over Microsoft's CRT carries itself -->
+    <ShmShortest>$(ProjectDir)..\..\..\TI\RTS6x\src\stdio\_gride_shortest_double.cpp</ShmShortest>
+    <Shm6xDir>$(OutDir)lib\tms6747\</Shm6xDir>
+  </PropertyGroup>
+  <ItemGroup>
+    <ShmWrapper Include="$(ShmRuntimeDir)wrappers\*.cpp" />
+    <ShmRuntime Include="Failure;Numbers;Array;Console;Runtime;Borrow;@(ShmWrapper->'wrappers\%(Filename)')" />
+    <ShmRuntimeDebug Include="@(ShmRuntime);Debug" />
+    <!-- Library.inc: a wrapper the catalogue dropped changes no file that is left; its row is how the runtimes hear -->
+    <ShmRuntimeSource Include="$(ProjectDir)..\runtime\*.cpp;$(ProjectDir)..\runtime\*.h;@(ShmWrapper);$(ProjectDir)..\src\Library.inc;$(ShmShortest)" />
+  </ItemGroup>
+  <!-- Library.inc, shalimar's library built-ins, and the runtime's wrappers for them, from the runtime's catalogue
+       (docs\Runtime_Design.md 14.3) -->
+  <Target Name="ShalimarLibraryTable" BeforeTargets="ClCompile">
+    <ShalimarLibrary Catalogue="$(ProjectDir)..\..\..\Windows\RT\catalogue.json" Table="$(ProjectDir)..\src\Library.inc" Wrappers="$(ShmRuntimeDir)wrappers" />
+  </Target>
+  <Target Name="ShalimarRuntimes" AfterTargets="Build"
+          Inputs="@(ShmRuntimeSource);$(ShmCpp11)"
+          Outputs="$(ShmWinDir)shmrt.lib;$(ShmWinDir)shmrtd.lib;$(Shm6xDir)shmrt\Runtime.s;$(Shm6xDir)shmrt-debug\Debug.s">
+    <!-- the C6747's assembly folders whole again: rts6x packs every .s in them -->
+    <RemoveDir Directories="$(Shm6xDir)shmrt;$(Shm6xDir)shmrt-debug" />
+    <MakeDir Directories="$(ShmWinDir);$(IntDir)rt;$(IntDir)rtd;$(Shm6xDir)shmrt;$(Shm6xDir)shmrt-debug" />
+    <!-- an earlier build's runtimes in the layout before stage 3, so that nothing finds them there -->
+    <RemoveDir Directories="$(OutDir)lib\shmrt-tms6747;$(OutDir)lib\shmrt-tms6747-debug" />
+    <Delete Files="$(OutDir)lib\shmrt-x86_64-windows.lib;$(OutDir)lib\shmrt-x86_64-windows-debug.lib" />
+    <RunTool Exe="$(ToolchainCl)" WorkingDirectory="$(IntDir)rt" IncludePath="$(IncludePath)" LibPath="$(LibraryPath)" ExePath="$(ExecutablePath)" Quiet="true"
+             Arguments="$(ShmCl) /O2 /MT /Fo&quot;$(IntDir)rt\\&quot; /c @(ShmRuntime->'&quot;$(ShmRuntimeDir)%(Identity).cpp&quot;', ' ') &quot;$(ShmShortest)&quot;" />
+    <RunTool Exe="$(ToolchainLib)" IncludePath="$(IncludePath)" LibPath="$(LibraryPath)" ExePath="$(ExecutablePath)" Quiet="true"
+             Arguments="/nologo /out:&quot;$(ShmWinDir)shmrt.lib&quot; @(ShmRuntime->'&quot;$(IntDir)rt\%(Filename).obj&quot;', ' ') &quot;$(IntDir)rt\_gride_shortest_double.obj&quot;" />
+    <RunTool Exe="$(ToolchainCl)" WorkingDirectory="$(IntDir)rtd" IncludePath="$(IncludePath)" LibPath="$(LibraryPath)" ExePath="$(ExecutablePath)" Quiet="true"
+             Arguments="$(ShmCl) /Od /Z7 /MTd /DSHM_DEBUG=1 /Fo&quot;$(IntDir)rtd\\&quot; /c @(ShmRuntimeDebug->'&quot;$(ShmRuntimeDir)%(Identity).cpp&quot;', ' ') &quot;$(ShmShortest)&quot;" />
+    <RunTool Exe="$(ToolchainLib)" IncludePath="$(IncludePath)" LibPath="$(LibraryPath)" ExePath="$(ExecutablePath)" Quiet="true"
+             Arguments="/nologo /out:&quot;$(ShmWinDir)shmrtd.lib&quot; @(ShmRuntimeDebug->'&quot;$(IntDir)rtd\%(Filename).obj&quot;', ' ') &quot;$(IntDir)rtd\_gride_shortest_double.obj&quot;" />
+    <Error Condition="!Exists('$(ShmCpp11)')" Text="shc.vcxproj: no cpp11.exe in $(OutDir) - the C6000 runtime is its output; cpp11 is built first in the solution" />
+    <!-- each file one cpp11 run, $(ToolchainJobs) at a time (Toolchain.targets' note: 0 one per processor) -->
+    <ItemGroup>
+      <ShmCpp11Run Include="@(ShmRuntime->'-S -arch tms6747 -nologo -O2 &quot;$(ShmRuntimeDir)%(Identity).cpp&quot; -o &quot;$(Shm6xDir)shmrt\%(Filename).s&quot;')" />
+      <ShmCpp11Run Include="@(ShmRuntimeDebug->'-S -arch tms6747 -nologo -O0 -g -DSHM_DEBUG=1 &quot;$(ShmRuntimeDir)%(Identity).cpp&quot; -o &quot;$(Shm6xDir)shmrt-debug\%(Filename).s&quot;')" />
+    </ItemGroup>
+    <RunTools Exe="$(ShmCpp11)" Runs="@(ShmCpp11Run)" Jobs="$(ToolchainJobs)" Quiet="true" />
+  </Target>
+  <Target Name="ShalimarRuntimesClean" AfterTargets="Clean">
+    <RemoveDir Directories="$(IntDir)rt;$(IntDir)rtd;$(Shm6xDir)shmrt;$(Shm6xDir)shmrt-debug" />
+    <Delete Files="$(ShmWinDir)shmrt.lib;$(ShmWinDir)shmrtd.lib" />
+  </Target>
 </Project>

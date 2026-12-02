@@ -7,6 +7,13 @@
 
 #include <cstdio>
 
+#include "ShalimarVersion.h"
+
+// The runtime's own name and number, in every library built from this file - shmrt[d].lib over grt and over
+// Microsoft's, shmrt6x[d].lib - in the shape the toolchain's programs answer --version in, so that an IDE's About
+// reads it out of the library (2026-11-12). shalimar's number: the compiler and its runtime are one release.
+extern "C" const char shm_runtime_version[] = "shmrt " SHALIMAR_VERSION " - the Shalimar run-time library";
+
 namespace shm {
 namespace {
 
@@ -44,7 +51,10 @@ private:
 
     static const int capacity = 1024;
 
-    int32_t perFunction_[capacity] = {0};
+    // Zeroed by the constructor itself - one memset: `= {}` is value-initialisation, which cpp11 writes as a memset of
+    // the member, where `= {0}` is a list it writes element by element (1024 stores). Not left to .bss being zero,
+    // which nothing in a --ram_model C6747 image does.
+    int32_t perFunction_[capacity] = {};
     int32_t total_ = 0;
 };
 

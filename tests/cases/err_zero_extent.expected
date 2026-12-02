@@ -1,1 +1,3 @@
-Error: line 2: 'v': size must be 1 or more, got 0
+tests/cases/err_zero_extent.shm:2:7: error: 'v': size must be 1 or more, got 0
+      int v[0]
+          ^

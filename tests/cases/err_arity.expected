@@ -1,1 +1,3 @@
-Error: line 2: '?' must start its line
+tests/cases/err_arity.shm:2:19: error: '?' must start its line
+    fun <> = main() { ? f(1,2) }
+                      ^

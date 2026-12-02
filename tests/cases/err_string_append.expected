@@ -1,1 +1,3 @@
-Error: line 4: Cannot use int where char[] is required
+tests/cases/err_string_append.shm:4:1: error: Cannot use int where char[] is required
+      s +: 5
+    ^

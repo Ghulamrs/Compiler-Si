@@ -1,1 +1,3 @@
-Error: line 2: '?' must start its line
+tests/cases/err_print_line.shm:2:9: error: '?' must start its line
+      x : 1 ? x
+            ^

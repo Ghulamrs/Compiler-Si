@@ -1,1 +1,3 @@
-Error: line 2: 'f' returns 2, not 1
+tests/cases/err_multi_arity.shm:2:25: error: 'f' returns 2, not 1
+    fun <> = main() { <a> : f() }
+                            ^

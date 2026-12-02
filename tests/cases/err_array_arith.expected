@@ -1,2 +1,6 @@
-Error: line 3: '+' needs scalars, got int[] and int
-Error: line 3: Cannot use int where int[] is required
+tests/cases/err_array_arith.shm:3:1: error: '+' needs scalars, got int[] and int
+      ? v + 1
+    ^
+tests/cases/err_array_arith.shm:3:1: error: Cannot use int where int[] is required
+      ? v + 1
+    ^

@@ -46,7 +46,6 @@ SOURCES := \
   src/Check.cpp \
   src/Resolve.cpp \
   src/Builtin.cpp \
-  runtime/Shortest.cpp \
   src/CodeGen.cpp \
   src/Target.cpp \
   src/backend/Emitter.cpp \
@@ -67,18 +66,28 @@ SOURCES := \
 # session that is dormant until the environment arms it. What the compiler
 # emits does not differ between them by a byte - see docs/DEBUGGING.md.
 RUNTIME_SOURCES := \
-  runtime/Shortest.cpp \
   runtime/Failure.cpp \
   runtime/Numbers.cpp \
   runtime/Array.cpp \
   runtime/Console.cpp \
-  runtime/Runtime.cpp
+  runtime/Runtime.cpp \
+  runtime/Borrow.cpp \
+  $(sort $(wildcard runtime/wrappers/*.cpp))
 
 DEBUG_RUNTIME_SOURCES := $(RUNTIME_SOURCES) runtime/Debug.cpp
 
 OBJECTS := $(patsubst %.cpp,$(BUILD)/%.o,$(SOURCES))
 RUNTIME_OBJECTS := $(patsubst %.cpp,$(BUILD)/%.o,$(RUNTIME_SOURCES))
 DEBUG_RUNTIME_OBJECTS := $(patsubst %.cpp,$(BUILD)/debug/%.o,$(DEBUG_RUNTIME_SOURCES))
+# The shortest text that reads back as a double is RTS6x's (docs\Runtime_Design.md 14.4, as GRIDE's
+# shc.vcxproj builds it): compiled into the host runtimes from RTS6x's folder in the workspace. The
+# C6000 runtime takes it from rts6x.lib instead.
+RTS6X    ?= ../../TI/RTS6x
+SHORTEST := $(RTS6X)/src/stdio/_gride_shortest_double.cpp
+RUNTIME_OBJECTS += $(BUILD)/rts6x/shortest.o
+DEBUG_RUNTIME_OBJECTS += $(BUILD)/debug/rts6x/shortest.o
+# runtime/ holds ShalimarVersion.h, which the compiler's banner reads too.
+INCLUDES := -Isrc -Iruntime
 DEPENDS := $(OBJECTS:.o=.d) $(RUNTIME_OBJECTS:.o=.d) $(DEBUG_RUNTIME_OBJECTS:.o=.d)
 # Where the finished program goes. `.` is this directory, which is what every
 # suite and script here already expects, so a plain `make` is unchanged. The
@@ -124,11 +133,11 @@ TMS_DEBUG_RUNTIME := $(patsubst runtime/%.cpp,$(TMS_DEBUG_RUNTIME_DIR)/%.s,$(DEB
 tms6747: $(SHC) $(TMS_RUNTIME) $(TMS_DEBUG_RUNTIME)
 
 $(TMS_RUNTIME_DIR)/%.s: runtime/%.cpp $(CXX1)
-	@mkdir -p $(TMS_RUNTIME_DIR)
+	@mkdir -p $(dir $@)
 	$(CXX1) -S -arch tms6747 -nologo -O2 $< -o $@
 
 $(TMS_DEBUG_RUNTIME_DIR)/%.s: runtime/%.cpp $(CXX1)
-	@mkdir -p $(TMS_DEBUG_RUNTIME_DIR)
+	@mkdir -p $(dir $@)
 	$(CXX1) -S -arch tms6747 -nologo -O0 -DSHM_DEBUG=1 $< -o $@
 
 # shc.exe on every machine, not only Windows. The three programs in this family
@@ -140,6 +149,10 @@ $(SHC): $(OBJECTS)
 
 $(BUILD)/%.o: %.cpp
 	@mkdir -p $(dir $@)
+	$(CXX) $(CXXFLAGS) $(INCLUDES) $(DEPFLAGS) -c -o $@ $<
+
+$(BUILD)/rts6x/shortest.o: $(SHORTEST)
+	@mkdir -p $(dir $@)
 	$(CXX) $(CXXFLAGS) $(DEPFLAGS) -c -o $@ $<
 
 -include $(DEPENDS)
@@ -149,6 +162,10 @@ $(RUNTIME): $(RUNTIME_OBJECTS)
 	$(AR) rcs $@ $(RUNTIME_OBJECTS)
 
 $(BUILD)/debug/%.o: %.cpp
+	@mkdir -p $(dir $@)
+	$(CXX) $(CXXFLAGS) $(INCLUDES) $(DEPFLAGS) -DSHM_DEBUG=1 -c -o $@ $<
+
+$(BUILD)/debug/rts6x/shortest.o: $(SHORTEST)
 	@mkdir -p $(dir $@)
 	$(CXX) $(CXXFLAGS) $(DEPFLAGS) -DSHM_DEBUG=1 -c -o $@ $<
 

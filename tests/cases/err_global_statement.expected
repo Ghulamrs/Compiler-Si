@@ -1,1 +1,3 @@
-Error: line 2: '?' must be inside a function
+tests/cases/err_global_statement.shm:2:1: error: '?' must be inside a function
+    ? x
+    ^

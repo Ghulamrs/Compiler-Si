@@ -1,1 +1,3 @@
-Error: line 4: '.dim' needs an axis, as .dim(0)
+tests/cases/err_dim_no_axis.shm:4:1: error: '.dim' needs an axis, as .dim(0)
+    }
+    ^

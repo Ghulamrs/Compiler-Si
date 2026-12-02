@@ -1,10 +1,13 @@
 
 #pragma once
 
-#include "Shortest.h"
 #include "shmrt.h"
 
 #include <cstddef>
+
+// RTS6x's, GRIDE's extension (docs\Runtime_Design.md 14.4): the shortest text that reads back as the double. Declared
+// here as well, since the build over Microsoft's CRT reads Microsoft's <stdio.h>.
+extern "C" int _gride_shortest_double(char *out, size_t size, double v);
 
 namespace shm {
 
@@ -28,7 +31,7 @@ private:
     int32_t unit_ = 0;
     int32_t line_ = 0;
     int32_t named_ = 0;
-    const char *names_[capacity] = {0};
+    const char *names_[capacity] = {};   // null pointers, one memset (Runtime.cpp's Depth says why not `= {0}`)
 };
 
 [[noreturn]] void fail(const char *message);

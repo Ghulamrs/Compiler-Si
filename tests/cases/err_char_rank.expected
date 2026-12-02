@@ -1,1 +1,3 @@
-Error: line 2: 's': char[][] - strings are 1-D
+tests/cases/err_char_rank.shm:2:8: error: 's': char[][] - strings are 1-D
+      char s[3][4]
+           ^

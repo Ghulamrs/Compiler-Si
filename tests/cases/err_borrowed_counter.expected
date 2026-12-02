@@ -1,1 +1,3 @@
-Error: line 9: 'fmod' is borrowed on line 14 - drop the borrow or use another name
+tests/cases/err_borrowed_counter.shm:9:7: error: 'fmod' is borrowed on line 14 - drop the borrow or use another name
+      for fmod : 1 to 2 {
+          ^

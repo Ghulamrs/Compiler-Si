@@ -1,2 +1,6 @@
-Error: line 3: '+' does not apply to char
-Error: line 3: Cannot use int where char is required
+tests/cases/err_char_arith.shm:3:1: error: '+' does not apply to char
+      ? s[0] + 1
+    ^
+tests/cases/err_char_arith.shm:3:1: error: Cannot use int where char is required
+      ? s[0] + 1
+    ^

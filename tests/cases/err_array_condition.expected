@@ -1,1 +1,3 @@
-Error: line 3: '?' must start its line
+tests/cases/err_array_condition.shm:3:10: error: '?' must start its line
+      if v { ? 1 }
+             ^

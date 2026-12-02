@@ -1,1 +1,3 @@
-Error: line 2: An all-blank literal cannot create 'Z'
+tests/cases/err_blank_literal.shm:2:3: error: An all-blank literal cannot create 'Z'
+      Z : {{,,},{,,}}
+      ^

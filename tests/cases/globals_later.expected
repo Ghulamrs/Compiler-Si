@@ -1,1 +1,3 @@
-Error: line 2: 'b' is a global declared later, on line 3
+tests/cases/globals_later.shm:2:26: error: 'b' is a global declared later, on line 3
+    fun <int> = f() { return b }
+                             ^

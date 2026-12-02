@@ -1,1 +1,3 @@
-Error: line 14: 'fmod' is borrowed on line 11 - drop the borrow or use another name
+tests/cases/err_borrowed_variable.shm:14:8: error: 'fmod' is borrowed on line 11 - drop the borrow or use another name
+      real fmod : 2.5
+           ^

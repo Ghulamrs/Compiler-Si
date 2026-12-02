@@ -1,4 +1,6 @@
-Warning: line 58: Loop never runs: 'i' starts at 10 and step 1 moves away from 1
+tests/cases/control.shm:58:7: warning: Loop never runs: 'i' starts at 10 and step 1 moves away from 1
+      for i : 10 to 1 {
+          ^
 6 
 1 2 3 4 5 0 
 5 4 3 2 1 0 
