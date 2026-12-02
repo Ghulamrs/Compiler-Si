@@ -1,5 +1,6 @@
 #include "Driver.h"
 #include "Name.h"
+#include "ShalimarVersion.h"
 
 #include "Check.h"
 #include "CodeGen.h"
@@ -35,10 +36,11 @@
 namespace shalimar {
 
 // **1.2 is the first version this compiler has had a number for**, numbered alongside the RStudio that drives it - see CLAUDE.md.
-const char *shcVersion() { return "1.3"; }
+// The number itself is runtime/ShalimarVersion.h's, which the runtime's own string takes too.
+const char *shcVersion() { return SHALIMAR_VERSION; }
 
-// The line printed before each compile and by --version. `-nologo` omits it.
-const char *Driver::bannerLine() { return "©2026 G. R. Akhtar - Shalimar 1.3"; }
+// The line printed before each compile. `-nologo` omits it.
+const char *Driver::bannerLine() { return "©2026 G. R. Akhtar - Shalimar " SHALIMAR_VERSION; }
 
 
 void Driver::usage() const {
@@ -57,13 +59,17 @@ void Driver::usage() const {
         "                     is: SHALIMAR_TI names its C6000 compiler directory,\n"
         "                     SHALIMAR_TILIB one holding rts6740_elf_eh.lib)\n"
         "  --runtime=<path>   the runtime archive to link against; for tms6747 the\n"
-        "                     directory of its assembly, lib/shmrt-tms6747\n"
+        "                     directory of its assembly, lib/tms6747/shmrt\n"
         "  --with=<path>      a library holding what 'uses' declared;\n"
         "                     repeatable, linked in the order given\n"
         "  --no-search        do not look in the other files beside this one\n"
         "  --version          say which shc this is, and stop\n"
         "  -g                 write debug information, so lldb, gdb or cdb can stop on\n"
         "                     a line and show the variables; nothing else changes\n"
+        "  -masm=<spelling>   with -g on x86_64-windows: gnu (the default), the GNU\n"
+        "                     spelling clang assembles with CodeView; or masm, the MASM\n"
+        "                     spelling with the .FILE and .LINE directives GRIDE's masm\n"
+        "                     makes CodeView of (SHALIMAR_AS, or the one beside shc)\n"
         "  --debug            link the runtime a debugger can stop, which\n"
         "                     changes nothing about what is compiled\n"
         "\n"
@@ -208,20 +214,56 @@ static std::string developerShell() {
     if (!asked) { asked = true; cached = findVcvars(); }
     return cached;
 }
+
+// The program a command starts: its first word, without the quotes around it.
+static std::string programOf(const std::string &command) {
+    const std::string::size_type start = command.find_first_not_of("\" ");
+    if (start == std::string::npos) return std::string();
+    const std::string::size_type end = command.find_first_of(command[0] == '"' ? "\"" : " ", start);
+    return command.substr(start, end == std::string::npos ? end : end - start);
+}
+
+// **Started directly, not through cmd.exe** (GRIDEx3, 2026-10-20). A machine may have cmd disabled by
+// policy, as the one GRIDE is built on does: there every shalimar build that assembles and links through
+// cmd failed, and an IDE that starts shalimar itself had no cmd to lend it. The command line is the one a
+// shell would have been given - the program's quoted path, then its arguments - which CreateProcess reads
+// the same way.
+static int runDirect(const std::string &command) {
+    STARTUPINFOA si;
+    ZeroMemory(&si, sizeof si);
+    si.cb = sizeof si;
+    si.dwFlags = STARTF_USESTDHANDLES;
+    si.hStdInput = GetStdHandle(STD_INPUT_HANDLE);
+    si.hStdOutput = GetStdHandle(STD_OUTPUT_HANDLE);
+    si.hStdError = GetStdHandle(STD_ERROR_HANDLE);
+    PROCESS_INFORMATION pi;
+    ZeroMemory(&pi, sizeof pi);
+    std::vector<char> line(command.begin(), command.end());
+    line.push_back('\0');
+    if (!CreateProcessA(nullptr, line.data(), nullptr, nullptr, TRUE, 0, nullptr, nullptr, &si, &pi)) return -1;
+    WaitForSingleObject(pi.hProcess, INFINITE);
+    DWORD code = 1;
+    GetExitCodeProcess(pi.hProcess, &code);
+    CloseHandle(pi.hThread);
+    CloseHandle(pi.hProcess);
+    return static_cast<int>(code);
+}
 #endif
 
+// A tool named by its path (GRIDE's own masm and link) is started as it is; only a bare name - Visual
+// Studio's ml64 and link, which reach PATH through vcvars64.bat - runs from a batch file that calls vcvars
+// first, and that takes cmd.
 int Driver::shell(const std::string &command) {
 #ifdef _WIN32
-    // cmd /c strips the outer quotes of a command that begins and ends with
-    // one, so it is given a pair of its own to eat.
-    const std::string vcvars = developerShell();
-    if (vcvars.empty()) return std::system(("\"" + command + "\"").c_str());
+    const bool byPath = programOf(command).find_first_of("/\\") != std::string::npos;
+    const std::string vcvars = byPath ? std::string() : developerShell();
+    if (vcvars.empty()) return runDirect(command);
 
     char folder[MAX_PATH];
     char script[MAX_PATH];
     if (GetTempPathA(MAX_PATH, folder) == 0 ||
         GetTempFileNameA(folder, program::kName, 0, script) == 0) {
-        return std::system(("\"" + command + "\"").c_str());
+        return runDirect(command);
     }
     // **The reserved name is kept until the script is done**: removed first, a
     // second compiler running at once was handed it and overwrote this script.
@@ -229,7 +271,7 @@ int Driver::shell(const std::string &command) {
     batch += ".cmd";
     {
         std::ofstream out(batch.c_str());
-        if (!out) { std::remove(script); return std::system(("\"" + command + "\"").c_str()); }
+        if (!out) { std::remove(script); return runDirect(command); }
         out << "@echo off\n";
         out << "call \"" << vcvars << "\" >nul 2>&1\n";
         out << command << "\n";
@@ -290,20 +332,30 @@ std::string Driver::defaultRuntimeObject(const std::string &targetName) const {
     const char *extension = ".a";
 #endif
     // The C6000 runtime is not an archive but a directory of the assembly
-    // cpp11 wrote for it, lib/shmrt-tms6747, which asm6x assembles with the
+    // cpp11 wrote for it, lib/tms6747/shmrt, which asm6x assembles with the
     // program.
     if (targetName == "tms6747") extension = "";
-    const std::string leaf =
-        "/shmrt-" + targetName + (debug_ ? "-debug" : "") + extension;
     const std::string here = programDirectory(program_);
 
+    // GRIDE's tree on Windows (docs\Runtime_Design.md 5.3): lib/x86_64-windows/msvc/shmrt[d].lib, the build over
+    // Microsoft's CRT, and lib/tms6747/shmrt[-debug]; then an earlier installation's lib/shmrt-<target>[-debug].
+    std::string tree;
+    if (targetName == "x86_64-windows") tree = std::string("/x86_64-windows/msvc/shmrt") + (debug_ ? "d" : "") + extension;
+    else if (targetName == "tms6747") tree = std::string("/tms6747/shmrt") + (debug_ ? "-debug" : "");
+    if (!tree.empty()) {
+        if (exists(here + "/lib" + tree)) return here + "/lib" + tree;
+        if (exists(here + "/../lib" + tree)) return here + "/../lib" + tree;
+    }
+
+    const std::string leaf =
+        "/shmrt-" + targetName + (debug_ ? "-debug" : "") + extension;
     const std::string beside = here + "/lib" + leaf;
     if (exists(beside)) return beside;
 
     const std::string installed = here + "/../lib" + leaf;
     if (exists(installed)) return installed;
 
-    return beside;
+    return tree.empty() ? beside : here + "/lib" + tree;
 }
 
 // **A file name with `*` or `?` in it, expanded here**, as cl does: cmd hands the pattern through as
@@ -365,8 +417,12 @@ bool Driver::parseArguments(const std::vector<std::string> &arguments) {
             debug_ = true;
         } else if (a == "-g") {
             debugInfo_ = true;
+        } else if (a == "-masm=masm" || a == "-masm=gnu") {
+            masmDebug_ = a == "-masm=masm";
         } else if (a == "--version") {
-            std::cout << bannerLine() << "\n";
+            // The shape every program of the toolchain answers in (2026-11-12): its name, its number and what it
+            // is, then the copyright on a line of its own.
+            std::cout << program::kName << " " << shcVersion() << " - the Shalimar language compiler\n\xC2\xA9" "2026 G. R. Akhtar\n";
             answered_ = true;
             return false;
         } else if (a == "-h" || a == "--help") {
@@ -447,6 +503,7 @@ int Driver::run(const std::vector<std::string> &arguments) {
     std::vector<std::string> names;
     for (const std::string &path : files) names.push_back(leafOf(path));
     diagnostics.nameUnits(names);
+    diagnostics.pathUnits(files);
 
     std::vector<Unit> units;
     for (size_t i = 0; i < files.size(); ++i) {
@@ -456,6 +513,7 @@ int Driver::run(const std::vector<std::string> &arguments) {
             return 2;
         }
 
+        diagnostics.sourceOf(static_cast<int>(i), source);
         LexResult lexed = tokenize(source);
         if (lexed.failed) {
 
@@ -463,7 +521,7 @@ int Driver::run(const std::vector<std::string> &arguments) {
                 std::cerr << program::kName << ": ignoring " << names[i] << ": " << lexed.error << "\n";
                 continue;
             }
-            diagnostics.error(static_cast<int>(i), lexed.errorLine, lexed.error);
+            diagnostics.error(static_cast<int>(i), lexed.errorLine, lexed.errorCol, lexed.error);
             std::string text;
             diagnostics.writeTo(text);
             std::cout << text;
@@ -526,6 +584,7 @@ int Driver::run(const std::vector<std::string> &arguments) {
     }
 
     Checker checker(diagnostics);
+    if (targetName_ == "tms6747") checker.forC6747();
     const bool sound = checker.check(*program);
     {
         std::string text;
@@ -554,7 +613,9 @@ int Driver::run(const std::vector<std::string> &arguments) {
         return 1;
     }
 
-    std::unique_ptr<Emitter> emitter = debugInfo_ ? target->newDebugEmitter() : target->newEmitter();
+    // -g's GNU spelling for clang, unless -masm=masm keeps the MASM one, with its line directives
+    const bool gnuDebug = debugInfo_ && !masmDebug_;
+    std::unique_ptr<Emitter> emitter = gnuDebug ? target->newDebugEmitter() : target->newEmitter();
     emitter->setOptimize(optimize_);
     if (debugInfo_) emitter->setDebugInfo(files, workingDirectory());
     CodeGen generator(*emitter);
@@ -572,8 +633,8 @@ int Driver::run(const std::vector<std::string> &arguments) {
     }
 
     const std::string assemblyPath =
-        assemblyOnly_ ? output_ : output_ + (debugInfo_ ? target->debugAssemblyExtension()
-                                                        : target->assemblyExtension());
+        assemblyOnly_ ? output_ : output_ + (gnuDebug ? target->debugAssemblyExtension()
+                                                      : target->assemblyExtension());
     if (!writeFile(assemblyPath, emitter->text())) {
         std::cerr << program::kName << ": cannot write " << assemblyPath << "\n";
         return 2;
@@ -599,12 +660,18 @@ int Driver::run(const std::vector<std::string> &arguments) {
     // command line - the project's own does, and RIDE names it this way, as
     // it names c90's and cpp11's through C90_AS and CPP11_AS.
     const char *as = std::getenv(program::env("AS").c_str());
-    const std::string assembler = (as != nullptr && as[0] != '\0') ? shellQuote(as) : "ml64";
+    std::string assembler = (as != nullptr && as[0] != '\0') ? shellQuote(as) : "ml64";
+    // -g in the MASM spelling: .FILE and .LINE are GRIDE's masm's, which ml64 refuses - the one
+    // beside this program, when SHALIMAR_AS names none
+    if (debugInfo_ && masmDebug_ && (as == nullptr || as[0] == '\0')) {
+        const std::string own = programDirectory(program_) + "\\masm.exe";
+        if (exists(own)) assembler = shellQuote(own);
+    }
     std::string command = assembler + " /nologo /c /Fo" + shellQuote(objectPath) + " " +
                           shellQuote(assemblyPath);
     // **-g is the GNU spelling, and clang assembles it** - the road cpp11 took: MASM has no words
     // for a line table, and clang's COFF assembler writes the CodeView that link.exe /DEBUG makes a PDB of.
-    if (debugInfo_) {
+    if (gnuDebug) {
         const std::string clang = windowsClang();
         if (clang.empty()) {
             std::cerr << program::kName << ": -g on this target needs clang to assemble the debug information,\n"
@@ -778,7 +845,7 @@ int Driver::finishTi(const std::string &assemblyPath, bool named) {
     std::vector<std::string> runtime = assemblyFilesIn(runtimeObject_);
     if (runtime.empty()) {
         std::cerr << program::kName << ": no C6000 runtime at " << runtimeObject_
-                  << " - a directory of the assembly cpp11 wrote for it, lib/shmrt-tms6747;"
+                  << " - a directory of the assembly cpp11 wrote for it, lib/tms6747/shmrt;"
                      " --runtime= names it\n";
         std::remove(objectPath.c_str());
         return 2;
