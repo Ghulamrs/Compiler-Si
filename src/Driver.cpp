@@ -45,9 +45,9 @@ const char *Driver::bannerLine() { return "©2026 G. R. Akhtar - Shalimar " SHAL
 
 void Driver::usage() const {
     std::cerr <<
-        program::kName << " " << shcVersion() << " - the Shalimar compiler\n"
+        program::kName << " " << shcVersion() << " - the Shalimar language compiler\n"
         "\n"
-        "usage: shc [options] file.shm\n"
+        "usage: " << program::kName << " [options] file.shl\n"
         "\n"
         "  -o <path>          where the result goes\n"
         "  -S                 stop after writing assembly\n"
@@ -55,9 +55,10 @@ void Driver::usage() const {
         "  --target=<name>    arm64-darwin | x86_64-linux | x86_64-windows | tms6747\n"
         "                     (tms6747 is assembled on any host by asm6x, the\n"
         "                     project's C6000 assembler - SHALIMAR_AS, or the one beside\n"
-        "                     shc - and linked into a .out by TI's lnk6x where CCS\n"
-        "                     is: SHALIMAR_TI names its C6000 compiler directory,\n"
-        "                     SHALIMAR_TILIB one holding rts6740_elf_eh.lib)\n"
+        "                     shalimar - and linked into a .out by lnk6x with RTS6x,\n"
+        "                     both beside shalimar; SHALIMAR_TI names CCS's C6000\n"
+        "                     compiler directory for TI's, SHALIMAR_TILIB one holding\n"
+        "                     rts6740_elf_eh.lib)\n"
         "  --runtime=<path>   the runtime archive to link against; for tms6747 the\n"
         "                     directory of its assembly, lib/tms6747/shmrt\n"
         "  --with=<path>      a library holding what 'uses' declared;\n"
@@ -863,17 +864,28 @@ int Driver::finishTi(const std::string &assemblyPath, bool named) {
 
     std::string linker = environment(program::env("LD").c_str());
     const std::string ti = environment(program::env("TI").c_str());
+    // **GRIDE's own lnk6x and RTS6x, beside this program, unless TI's are named** (1.4, as c90 1.14 and cpp11 link): the
+    // link asked TI's lnk6x off PATH and TI's rts6740 of a machine that has neither, where lnk6x.exe and
+    // lib/tms6747/rts6x.lib stand beside shalimar.exe (Fable 5.2's review of 2026-12-15).
+    const std::string tilib = environment(program::env("TILIB").c_str());
+    const std::string here = programDirectory(program_);
     if (linker.empty()) {
         if (!ti.empty()) linker = exists(ti + "/bin/lnk6x.exe") ? ti + "/bin/lnk6x.exe" : ti + "/bin/lnk6x";
+        else if (exists(here + "/lnk6x.exe")) linker = here + "/lnk6x.exe";
+        else if (exists(here + "/lnk6x")) linker = here + "/lnk6x";
         else linker = "lnk6x";
     }
     std::vector<std::string> libraryDirs;
-    if (!ti.empty()) libraryDirs.push_back(ti + "/lib");
-    const std::string tilib = environment(program::env("TILIB").c_str());
-    if (!tilib.empty()) libraryDirs.push_back(tilib);
     std::string rts = "rts6740_elf.lib";
-    for (size_t i = 0; i < libraryDirs.size(); ++i)
-        if (exists(libraryDirs[i] + "/rts6740_elf_eh.lib")) rts = "rts6740_elf_eh.lib";
+    if (ti.empty() && tilib.empty() && exists(here + "/lib/tms6747/rts6x.lib")) {
+        libraryDirs.push_back(here + "/lib/tms6747");
+        rts = "rts6x.lib";
+    } else {
+        if (!ti.empty()) libraryDirs.push_back(ti + "/lib");
+        if (!tilib.empty()) libraryDirs.push_back(tilib);
+        for (size_t i = 0; i < libraryDirs.size(); ++i)
+            if (exists(libraryDirs[i] + "/rts6740_elf_eh.lib")) rts = "rts6740_elf_eh.lib";
+    }
     const std::string commandFile = output_ + ".lnk.cmd";
     if (!writeFile(commandFile, kTiLinkCommands)) {
         std::cerr << program::kName << ": cannot write " << commandFile << "\n";
@@ -891,9 +903,10 @@ int Driver::finishTi(const std::string &assemblyPath, bool named) {
     std::remove(commandFile.c_str());
     if (status != 0) {
         std::cerr << program::kName << ": the linker failed - the command was:\n  " << command << "\n"
-                  << "     lnk6x and rts6740_elf.lib are TI's, under CCS's C6000 compiler\n"
-                     "     directory: SHALIMAR_TI names it, SHALIMAR_TILIB a directory holding\n"
-                     "     rts6740_elf_eh.lib, SHALIMAR_LD the linker itself\n";
+                  << "     lnk6x and rts6x.lib are GRIDE's, beside this program; TI's lnk6x and\n"
+                     "     rts6740_elf.lib are under CCS's C6000 compiler directory: SHALIMAR_TI\n"
+                     "     names it, SHALIMAR_TILIB a directory holding rts6740_elf_eh.lib,\n"
+                     "     SHALIMAR_LD the linker itself\n";
         return 2;
     }
     produced_.push_back(output_);
